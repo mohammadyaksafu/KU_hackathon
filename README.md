@@ -2,7 +2,14 @@
 
 Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+## Team and game
+
+- **Team:** Psyco
+- **Game:** Decodify
+
+**Summary:** Decodify is a fast-paced 2D platformer where players guide a hero through four levels, collecting coins and Data Shards while navigating enemies, hazards, and moving platforms. The mid-air **Decode Burst** helps cross gaps and reach each goal. NPC dialogue and optional AI-powered coaching add guidance, with an offline fallback.
+
+Four levels, three lives, coins and Data Shards, stompable enemies, springs, moving platforms, NPC dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
 
 ## Prerequisites and quickstart
 
