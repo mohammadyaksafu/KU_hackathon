@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME } from '@/config/game';
+import { TXT, UI } from '@/config/ui';
 
 export interface ButtonOptions {
   width?: number;
@@ -9,50 +10,83 @@ export interface ButtonOptions {
 }
 
 /**
- * A small labelled button used by the menus. Box + text in a container, with
- * hover/press feedback. Nothing fancy — easy to restyle.
+ * A rounded, labelled menu button with hover / press / selected states.
+ *
+ * Primary buttons use the teal action colour with dark ink text (high
+ * contrast); secondary buttons are a calm slate. Both have a soft border and a
+ * subtle lift on hover.
  */
 export class Button extends Phaser.GameObjects.Container {
-  private bg: Phaser.GameObjects.Rectangle;
+  private g: Phaser.GameObjects.Graphics;
   private labelText: Phaser.GameObjects.Text;
-  private normal: number;
-  private hover: number;
+  private readonly boxW: number;
+  private readonly boxH: number;
+  private readonly radius = 12;
+  private readonly isPrimary: boolean;
+  private readonly faceFill: number;
+  private readonly faceFillHover: number;
 
   constructor(scene: Phaser.Scene, x: number, y: number, label: string, options: ButtonOptions) {
     super(scene, x, y);
 
-    const width = options.width ?? 240;
-    const height = options.height ?? 46;
-    this.normal = options.primary ? 0x2f9e6b : 0x2b3442;
-    this.hover = options.primary ? 0x37bf80 : 0x3a465a;
+    this.boxW = options.width ?? 260;
+    this.boxH = options.height ?? 50;
+    this.isPrimary = options.primary ?? false;
+    this.faceFill = this.isPrimary ? 0x2fae7d : UI.panelSoft;
+    this.faceFillHover = this.isPrimary ? 0x3fd197 : 0x2a3c5c;
 
-    this.bg = scene.add.rectangle(0, 0, width, height, this.normal, 1).setOrigin(0.5);
-    this.bg.setStrokeStyle(2, 0x000000, 0.18);
-
+    this.g = scene.add.graphics();
     this.labelText = scene.add
       .text(0, 0, label, {
         fontFamily: GAME.FONT,
         fontSize: '18px',
-        color: '#f4f8ff',
+        fontStyle: 'bold',
+        color: this.isPrimary ? TXT.ink : TXT.heading,
       })
       .setOrigin(0.5);
 
-    this.add([this.bg, this.labelText]);
-    this.setSize(width, height);
-    this.setInteractive({ useHandCursor: true });
+    this.add([this.g, this.labelText]);
+    this.setSize(this.boxW, this.boxH);
+    this.setInteractive({
+      hitArea: new Phaser.Geom.Rectangle(-this.boxW / 2, -this.boxH / 2, this.boxW, this.boxH),
+      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      useHandCursor: true,
+    });
 
-    this.on('pointerover', () => this.bg.setFillStyle(this.hover));
-    this.on('pointerout', () => this.bg.setFillStyle(this.normal));
+    this.draw(this.faceFill, 0.25);
+
+    this.on('pointerover', () => {
+      this.draw(this.faceFillHover, 0.5);
+      scene.tweens.add({ targets: this, scale: 1.04, duration: 90, ease: 'Sine.easeOut' });
+    });
+    this.on('pointerout', () => {
+      this.draw(this.faceFill, 0.25);
+      scene.tweens.add({ targets: this, scale: 1, duration: 90, ease: 'Sine.easeOut' });
+    });
     this.on('pointerdown', () => {
-      this.bg.setFillStyle(this.normal);
+      this.draw(this.faceFill, 0.25);
       options.onClick();
     });
 
     scene.add.existing(this);
   }
 
+  private draw(fill: number, strokeAlpha: number): void {
+    const x = -this.boxW / 2;
+    const y = -this.boxH / 2;
+    this.g.clear();
+    // Soft drop shadow.
+    this.g.fillStyle(UI.ink, 0.28);
+    this.g.fillRoundedRect(x, y + 3, this.boxW, this.boxH, this.radius);
+    // Face.
+    this.g.fillStyle(fill, 1);
+    this.g.fillRoundedRect(x, y, this.boxW, this.boxH, this.radius);
+    // Border.
+    this.g.lineStyle(2, this.isPrimary ? UI.teal : UI.white, strokeAlpha);
+    this.g.strokeRoundedRect(x, y, this.boxW, this.boxH, this.radius);
+  }
+
   setSelected(selected: boolean): void {
-    this.bg.setFillStyle(selected ? this.hover : this.normal);
-    this.bg.setStrokeStyle(selected ? 3 : 2, 0xffffff, selected ? 0.55 : 0.18);
+    this.draw(selected ? this.faceFillHover : this.faceFill, selected ? 0.6 : 0.25);
   }
 }

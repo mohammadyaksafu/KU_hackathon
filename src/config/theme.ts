@@ -29,6 +29,15 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0xf0b8a8,
     accent: 0xe38f5c,
   },
+  // Deep-night circuitry: a cool, low-light palette that makes the teal/violet
+  // Glitchling and the hero's Decode Burst glow read against the backdrop.
+  night: {
+    sky: 0x0e1630,
+    hillFar: 0x1b2347,
+    hillNear: 0x2a3566,
+    cloud: 0x3a4573,
+    accent: 0x56e0b0,
+  },
 };
 
 export function resolveTheme(name?: string): Theme {

@@ -2,11 +2,16 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
+import { TXT } from '@/config/ui';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
+import { playSfx, toggleMute } from '@/core/sfx';
 import { TEX } from '@/core/textures';
+import { requestNpcDialogue } from '@/ai/dialogue';
+import { maybeShowHint } from '@/ai/hints';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
+import type { DataShard } from '@/entities/DataShard';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
@@ -22,6 +27,7 @@ import type { LevelDef, RunResult } from '@/types';
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
+  shards: Phaser.Physics.Arcade.Group;
   enemies: Phaser.Physics.Arcade.Group;
   npcs: Phaser.Physics.Arcade.StaticGroup;
   springs: Phaser.Physics.Arcade.StaticGroup;
@@ -78,6 +84,7 @@ export class GameScene extends Phaser.Scene {
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
+      shards: this.physics.add.group({ allowGravity: false }),
       enemies: this.physics.add.group(),
       npcs: this.physics.add.staticGroup(),
       springs: this.physics.add.staticGroup(),
@@ -108,6 +115,17 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bindKeys();
+
+    // Optional AI Bonus Track: rewrite NPC dialogue for this level. No-op and
+    // harmless when no AI endpoint/key is configured (authored lines remain).
+    requestNpcDialogue(this);
+
+    // Adaptive help: after repeated deaths on this level, surface a tip (and an
+    // AI "Coach" line if configured). Delayed so the HUD is listening and the
+    // level's own hint toast has shown first.
+    if (gameState.deathsOn(def.id) >= 2) {
+      this.time.delayedCall(900, () => maybeShowHint(this, gameState.deathsOn(def.id)));
+    }
 
     this.events.once('shutdown', () => {
       this.scene.stop(SCENES.HUD);
@@ -154,6 +172,10 @@ export class GameScene extends Phaser.Scene {
       this.handleCoin(object as Coin);
     });
 
+    this.physics.add.overlap(this.player, this.groups.shards, (_p, object) => {
+      this.handleShard(object as DataShard);
+    });
+
     this.physics.add.overlap(this.player, this.groups.enemies, (_p, object) => {
       this.handleEnemy(object as Enemy);
     });
@@ -187,6 +209,10 @@ export class GameScene extends Phaser.Scene {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
     });
+    this.input.keyboard?.on('keydown-M', () => {
+      const muted = toggleMute();
+      bus.emit('toast', { text: muted ? '🔇 Sound off' : '🔊 Sound on' });
+    });
   }
 
   /* ------------------------------------------------------- interaction */
@@ -195,6 +221,17 @@ export class GameScene extends Phaser.Scene {
     if (!coin.collect()) return;
     gameState.addCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
+    this.popText(coin.x, coin.y - 8, '+10', TXT.gold, 14);
+    playSfx('coin');
+  }
+
+  private handleShard(shard: DataShard): void {
+    if (!shard.collect()) return;
+    gameState.addShard();
+    this.burst(shard.x, shard.y, 0x9a8cff, 12);
+    this.popText(shard.x, shard.y - 10, '+250  ◆', TXT.violet, 18);
+    this.cameras.main.flash(120, 120, 110, 255);
+    playSfx('shard');
   }
 
   private handleEnemy(enemy: Enemy): void {
@@ -206,14 +243,25 @@ export class GameScene extends Phaser.Scene {
     if (stomping) {
       enemy.kill();
       player.bounce();
-      gameState.addScore(enemy.points);
-      this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
+      const combo = gameState.bumpCombo(this.time.now);
+      const points = enemy.points * combo;
+      gameState.addScore(points);
+      this.popText(
+        enemy.x,
+        enemy.y - 10,
+        combo > 1 ? `+${points}  COMBO x${combo}` : `+${points}`,
+        combo > 1 ? TXT.gold : TXT.teal,
+        combo > 1 ? 18 : 15,
+      );
+      this.burst(enemy.x, enemy.y, 0x9a6cff, 8 + combo * 2);
       this.cameras.main.shake(70, 0.0035);
+      playSfx('stomp');
       return;
     }
 
     if (!player.hurt(enemy.x, this.time.now)) return;
     this.burst(player.x, player.y, 0xff6b6b, 5);
+    playSfx('hurt');
     if (!gameState.loseLife()) this.gameOver();
   }
 
@@ -233,8 +281,11 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
+    gameState.noteDeath(this.levelDef.id);
+    gameState.resetCombo();
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
+    playSfx('die');
 
     this.time.delayedCall(780, () => {
       if (alive) this.scene.restart({ levelId: this.levelDef.id });
@@ -271,6 +322,7 @@ export class GameScene extends Phaser.Scene {
 
     this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
     this.cameras.main.flash(180, 255, 255, 255);
+    playSfx('goal');
 
     this.time.delayedCall(550, () => this.finishRun('complete'));
   }
@@ -337,6 +389,53 @@ export class GameScene extends Phaser.Scene {
   }
 
   /* ------------------------------------------------------------ effects */
+
+  /** Public particle burst so custom abilities (e.g. the hero's air dash) can add juice. */
+  burstAt(x: number, y: number, tint: number, quantity: number): void {
+    this.burst(x, y, tint, quantity);
+  }
+
+  /** A fading afterimage, used for the hero's Decode Burst trail. */
+  spawnGhost(x: number, y: number, key: string, frame: string | number, flipX: boolean): void {
+    const ghost = this.add
+      .image(x, y, key, frame)
+      .setDepth(DEPTH.player - 1)
+      .setFlipX(flipX)
+      .setAlpha(0.5)
+      .setTint(0x7ef2d0);
+    this.tweens.add({
+      targets: ghost,
+      alpha: 0,
+      scaleX: 1.25,
+      scaleY: 1.25,
+      duration: 260,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ghost.destroy(),
+    });
+  }
+
+  /** A rising, fading score/combo popup. */
+  private popText(x: number, y: number, text: string, color: string, size = 15): void {
+    const label = this.add
+      .text(x, y, text, {
+        fontFamily: GAME.FONT,
+        fontSize: `${size}px`,
+        fontStyle: 'bold',
+        color,
+        stroke: '#0a1120',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.effects);
+    this.tweens.add({
+      targets: label,
+      y: y - 34,
+      alpha: 0,
+      duration: 720,
+      ease: 'Cubic.easeOut',
+      onComplete: () => label.destroy(),
+    });
+  }
 
   private burst(x: number, y: number, tint: number, quantity: number): void {
     const emitter = this.add.particles(x, y, TEX.particle, {

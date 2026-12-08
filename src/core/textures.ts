@@ -16,8 +16,11 @@ import { seededRandom } from '@/utils/math';
 export const TEX = {
   hero: 'hero',
   walker: 'walker',
+  glitchling: 'glitchling',
+  seeker: 'seeker',
   npc: 'npc',
   coin: 'coin',
+  shard: 'shard',
   goal: 'goal',
   spring: 'spring',
   spike: 'spike',
@@ -210,6 +213,94 @@ function drawCoin(ctx: Ctx): void {
   ctx.fillRect(11, 7, 2, 10);
 }
 
+function drawShard(ctx: Ctx): void {
+  // A faceted data crystal — the game's premium collectible.
+  ctx.clearRect(0, 0, 24, 24);
+  const cx = 12;
+  // outer glow
+  circle(ctx, cx, 12, 11);
+  ctx.fillStyle = 'rgba(154, 140, 255, 0.18)';
+  ctx.fill();
+  // diamond body
+  ctx.beginPath();
+  ctx.moveTo(cx, 1);
+  ctx.lineTo(21, 12);
+  ctx.lineTo(cx, 23);
+  ctx.lineTo(3, 12);
+  ctx.closePath();
+  ctx.fillStyle = '#7a6cff';
+  ctx.fill();
+  ctx.strokeStyle = '#d8d2ff';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  // left facet highlight
+  ctx.beginPath();
+  ctx.moveTo(cx, 1);
+  ctx.lineTo(cx, 23);
+  ctx.lineTo(3, 12);
+  ctx.closePath();
+  ctx.fillStyle = '#9a8cff';
+  ctx.fill();
+  // bright core
+  ctx.beginPath();
+  ctx.moveTo(cx, 5);
+  ctx.lineTo(cx + 4, 12);
+  ctx.lineTo(cx, 16);
+  ctx.closePath();
+  ctx.fillStyle = '#e6f7ff';
+  ctx.fill();
+}
+
+function drawSeeker(ctx: Ctx): void {
+  // Two 32×32 frames: a ground "hunter" that chases. Angular, hot-red.
+  ctx.clearRect(0, 0, 64, 32);
+  const frame = (ox: number, squash: number, footShift: number) => {
+    const h = 18 + squash;
+    const top = 30 - h;
+    // body — sharp hexagon-ish shell
+    ctx.beginPath();
+    ctx.moveTo(ox + 16, top);
+    ctx.lineTo(ox + 27, top + 6);
+    ctx.lineTo(ox + 25, top + h);
+    ctx.lineTo(ox + 7, top + h);
+    ctx.lineTo(ox + 5, top + 6);
+    ctx.closePath();
+    ctx.fillStyle = '#e4432f';
+    ctx.fill();
+    ctx.fillStyle = '#ff6a52';
+    ctx.fillRect(ox + 8, top + 2, 16, 4);
+
+    // angry visor eyes
+    ctx.fillStyle = '#2a0e0a';
+    ctx.beginPath();
+    ctx.moveTo(ox + 9, top + 9);
+    ctx.lineTo(ox + 15, top + 12);
+    ctx.lineTo(ox + 9, top + 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(ox + 23, top + 9);
+    ctx.lineTo(ox + 17, top + 12);
+    ctx.lineTo(ox + 23, top + 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffd166';
+    circle(ctx, ox + 12, top + 11, 1.2);
+    ctx.fill();
+    circle(ctx, ox + 20, top + 11, 1.2);
+    ctx.fill();
+
+    // feet
+    ctx.fillStyle = '#7a1e12';
+    rounded(ctx, ox + 7 + footShift, 27, 7, 4, 2);
+    ctx.fill();
+    rounded(ctx, ox + 18 - footShift, 27, 7, 4, 2);
+    ctx.fill();
+  };
+  frame(0, 0, 1);
+  frame(32, 2, -1);
+}
+
 function drawGoal(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 96);
   // pole
@@ -308,6 +399,57 @@ function drawWalker(ctx: Ctx): void {
   };
   frame(0, 0, 1);
   frame(32, 2, -1);
+}
+
+function drawGlitchling(ctx: Ctx): void {
+  // Two 32×32 frames side by side: eye open, then a glitchy half-blink.
+  ctx.clearRect(0, 0, 64, 32);
+  const frame = (ox: number, eyeOpen: boolean) => {
+    // hover chassis
+    ctx.fillStyle = '#17213a';
+    rounded(ctx, ox + 6, 8, 20, 16, 8);
+    ctx.fill();
+    ctx.strokeStyle = '#56e0b0';
+    ctx.lineWidth = 2;
+    rounded(ctx, ox + 6, 8, 20, 16, 8);
+    ctx.stroke();
+
+    // antenna
+    ctx.strokeStyle = '#9a8cff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ox + 16, 8);
+    ctx.lineTo(ox + 16, 4);
+    ctx.stroke();
+    circle(ctx, ox + 16, 3, 2);
+    ctx.fillStyle = '#9a8cff';
+    ctx.fill();
+
+    // single scanning eye
+    const er = eyeOpen ? 5 : 3;
+    circle(ctx, ox + 16, 16, er);
+    ctx.fillStyle = eyeOpen ? '#7ef2d0' : '#ff9fb2';
+    ctx.fill();
+    circle(ctx, ox + 16, 16, er * 0.45);
+    ctx.fillStyle = '#0a1120';
+    ctx.fill();
+
+    // thruster glow underneath
+    ctx.fillStyle = 'rgba(86, 224, 176, 0.85)';
+    ctx.fillRect(ox + 9, 24, 3, 2);
+    ctx.fillRect(ox + 20, 24, 3, 2);
+
+    // glitch pixels
+    ctx.fillStyle = '#9a8cff';
+    ctx.fillRect(ox + 5, 12, 2, 2);
+    ctx.fillRect(ox + 25, 18, 2, 2);
+    if (!eyeOpen) {
+      ctx.fillStyle = 'rgba(255, 159, 178, 0.8)';
+      ctx.fillRect(ox + 10, 11, 4, 1);
+    }
+  };
+  frame(0, true);
+  frame(32, false);
 }
 
 function drawHero(ctx: Ctx): void {
@@ -440,6 +582,9 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
+  makeCanvas(scene, TEX.glitchling, 64, 32, drawGlitchling);
+  makeCanvas(scene, TEX.seeker, 64, 32, drawSeeker);
+  makeCanvas(scene, TEX.shard, 24, 24, drawShard);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';
@@ -453,6 +598,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
 
   addStripFrames(scene, TEX.walker, 2, 32);
+  addStripFrames(scene, TEX.glitchling, 2, 32);
+  addStripFrames(scene, TEX.seeker, 2, 32);
 }
 
 function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {

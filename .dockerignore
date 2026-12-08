@@ -1,0 +1,15 @@
+# Keep the build context small and never ship secrets or local state.
+node_modules
+dist
+.git
+.gitignore
+.env
+.env.local
+*.log
+npm-debug.log*
+playwright-report
+test-results
+solving approach
+Dockerfile
+.dockerignore
+docker-compose.yml

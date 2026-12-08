@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { TXT, UI } from '@/config/ui';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
@@ -14,6 +15,7 @@ import { TouchControls } from '@/ui/TouchControls';
  */
 export class HudScene extends Phaser.Scene {
   private coinsText!: Phaser.GameObjects.Text;
+  private shardsText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
@@ -30,7 +32,14 @@ export class HudScene extends Phaser.Scene {
     const level = getLevel(this.levelId);
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, 54, 0x0b1220, 0.5)
+      .rectangle(0, 0, GAME.WIDTH, 54, UI.panelDeep, 0.78)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud - 1);
+
+    // A thin accent hairline under the bar separates it from the play area.
+    this.add
+      .rectangle(0, 54, GAME.WIDTH, 2, UI.gold, 0.45)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
@@ -38,12 +47,28 @@ export class HudScene extends Phaser.Scene {
     this.add.image(30, 27, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud);
 
     this.coinsText = this.add
-      .text(48, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ffe9a8' })
+      .text(48, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', fontStyle: 'bold', color: TXT.gold })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud);
+
+    this.add
+      .image(126, 27, TEX.shard)
+      .setScale(0.8)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud);
+
+    this.shardsText = this.add
+      .text(142, 27, '', {
+        fontFamily: GAME.FONT,
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color: TXT.violet,
+      })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
     this.scoreText = this.add
-      .text(136, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
+      .text(196, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: TXT.muted })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
@@ -51,14 +76,15 @@ export class HudScene extends Phaser.Scene {
       .text(GAME.WIDTH / 2, 16, level?.name ?? '', {
         fontFamily: GAME.FONT,
         fontSize: '17px',
-        color: '#ffffff',
+        fontStyle: 'bold',
+        color: TXT.heading,
       })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.hud)
       .setShadow(0, 2, '#00000088', 3);
 
     this.livesText = this.add
-      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
+      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: TXT.red })
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
 
@@ -66,24 +92,26 @@ export class HudScene extends Phaser.Scene {
       .text(GAME.WIDTH - 24, 27, '❚❚', {
         fontFamily: GAME.MONO,
         fontSize: '16px',
-        color: '#ffffff',
+        color: TXT.heading,
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
 
+    // Toast sits just below the HUD bar at the TOP of the screen, so hints and
+    // AI "Coach" lines read clearly above the action instead of down near the feet.
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(GAME.WIDTH / 2, 86, '', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
-        color: '#ffffff',
-        backgroundColor: '#0b1220cc',
-        padding: { x: 14, y: 8 },
+        color: TXT.heading,
+        backgroundColor: '#0b1322e6',
+        padding: { x: 16, y: 10 },
         align: 'center',
-        wordWrap: { width: 620 },
+        wordWrap: { width: 640 },
       })
-      .setOrigin(0.5)
+      .setOrigin(0.5, 0)
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
@@ -91,6 +119,7 @@ export class HudScene extends Phaser.Scene {
 
     this.unsubscribers.push(
       bus.on('coins:changed', () => this.refreshStats()),
+      bus.on('shards:changed', () => this.refreshStats()),
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
@@ -114,6 +143,7 @@ export class HudScene extends Phaser.Scene {
 
   private refreshStats(): void {
     this.coinsText.setText(`${gameState.coins}`);
+    this.shardsText.setText(`${gameState.shards}`);
     this.scoreText.setText(`SCORE ${gameState.score}`);
     const filled = '♥'.repeat(gameState.lives);
     const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));

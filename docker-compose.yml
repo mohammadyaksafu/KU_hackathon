@@ -1,0 +1,12 @@
+services:
+  decodify:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: decodify:latest
+    container_name: decodify
+    restart: unless-stopped
+    ports:
+      # host:container — browse http://<your-vps-ip>:8080
+      # Put this behind your own TLS reverse proxy (Caddy/Traefik/nginx) for 443.
+      - "8080:80"

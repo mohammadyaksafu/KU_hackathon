@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { panel, TXT } from '@/config/ui';
 import { bus } from '@/core/EventBus';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
@@ -23,27 +24,31 @@ export class ResultScene extends Phaser.Scene {
     const best = save.bestFor(data.levelId);
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x10251c : 0x26141a, 0.92)
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x0c1f18 : 0x201119, 0.93)
       .setOrigin(0)
       .setDepth(DEPTH.background);
+
+    // Card behind the title + stats (above the backdrop, below buttons/text).
+    panel(this, GAME.WIDTH / 2, 226, 540, 250, { radius: 26, alpha: 0.5, depth: DEPTH.background + 10 });
 
     this.add
       .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
         fontFamily: GAME.FONT,
-        fontSize: '54px',
+        fontSize: '52px',
         fontStyle: 'bold',
-        color: complete ? '#b7f0c8' : '#ffb4b4',
-        stroke: '#0b1220',
+        color: complete ? TXT.teal : TXT.red,
+        stroke: TXT.ink,
         strokeThickness: 8,
       })
       .setOrigin(0.5)
+      .setLetterSpacing(2)
       .setDepth(DEPTH.overlay);
 
     this.add
       .text(GAME.WIDTH / 2, 172, level?.name ?? data.levelId, {
         fontFamily: GAME.FONT,
         fontSize: '20px',
-        color: '#eaf3ff',
+        color: TXT.body,
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
@@ -60,7 +65,7 @@ export class ResultScene extends Phaser.Scene {
       .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
         fontFamily: GAME.MONO,
         fontSize: '17px',
-        color: '#dbe7ff',
+        color: TXT.body,
         align: 'center',
         lineSpacing: 8,
       })
@@ -76,7 +81,7 @@ export class ResultScene extends Phaser.Scene {
           {
             fontFamily: GAME.MONO,
             fontSize: '13px',
-            color: '#9fb4cc',
+            color: TXT.muted,
           },
         )
         .setOrigin(0.5)
@@ -104,7 +109,7 @@ export class ResultScene extends Phaser.Scene {
         complete && next
           ? 'ENTER  next      R  retry      ESC  level select'
           : 'ENTER / ESC  level select      R  retry',
-        { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' },
+        { fontFamily: GAME.MONO, fontSize: '12px', color: TXT.muted },
       )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);

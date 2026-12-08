@@ -24,14 +24,18 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Action | Keys |
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
-| Jump | `Space`, `W`, `Z`, or Up |
+| Jump (tap again mid-air for the **Decode Burst** dash) | `Space`, `W`, `Z`, or Up |
 | Pause | `Esc` or `P` |
 | Restart level | `R` |
+| Mute / unmute sound | `M` |
 | Unlock all levels (Level Select) | `U` |
+| Quick-play a level (Level Select) | number keys `1`–`9` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically.
+
+**This build adds:** four levels (incl. **1-3 "Night Circuits"** and **1-4 "Burst Canyon"**), a signature hero move (the mid-air **Decode Burst**), a custom **Glitchling** hover-enemy, a new **night** theme, synth sound effects (no asset files), a beautified high-contrast UI, and an optional runtime **AI** layer (NPC dialogue + adaptive "Coach" hints over an OpenAI-compatible endpoint, with a verified offline fallback). See [`solving approach/CHANGES.md`](solving%20approach/CHANGES.md) for the full list.
 
 ## Hackathon rules and judging
 
@@ -120,6 +124,16 @@ Run `npm run check` before submitting. It verifies that the `Decodify` name is i
 ## Deploying (optional)
 
 `vite.config.ts` sets `base: './'`, so `dist/` works on Vercel, Netlify, or GitHub Pages. Never commit `.env.local` or put real provider keys in `VITE_` variables.
+
+### Docker / self-hosted VPS
+
+This repo ships a tested Docker setup: a 2-stage `Dockerfile` (Vite build → nginx serve, ~75 MB image), `nginx.conf` (gzip, asset caching, SPA fallback, optional AI proxy), and `docker-compose.yml`.
+
+```bash
+docker compose up -d --build   # then browse http://<host>:8080
+```
+
+Full VPS instructions (build-on-server, ship-image, HTTPS via Caddy, and enabling AI in production without leaking a key) are in [`solving approach/DEPLOY.md`](solving%20approach/DEPLOY.md). The game is fallback-ready: it deploys and plays with **no** AI key configured.
 
 ## Note for organizers and judges
 

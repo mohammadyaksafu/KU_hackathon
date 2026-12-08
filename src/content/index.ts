@@ -1,8 +1,11 @@
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
+import { DataShard } from '@/entities/DataShard';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { Glitchling } from '@/entities/enemies/Glitchling';
+import { Seeker } from '@/entities/enemies/Seeker';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -47,9 +50,15 @@ registerEntity('npc.keeper', (scene, spec) => {
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
 
-// TODO(workshop): register your NPC here (challenge 1).
-// TODO(workshop): register your enemy here (challenge 2).
-// TODO(workshop): register your collectible here (challenge 6).
+// Decodify's signature custom enemy: a gravity-defying hovering sentinel that
+// patrols a fixed arc and bobs on a sine wave. Guards gaps and mid-air routes.
+registerEntity('enemy.glitchling', (scene, spec) => new Glitchling(scene, spec.x, spec.y));
+
+// Second custom enemy: a ground hunter that charges when it sees the hero.
+registerEntity('enemy.seeker', (scene, spec) => new Seeker(scene, spec.x, spec.y));
+
+// Premium collectible: a high-value Data Shard that rewards exploration.
+registerEntity('shard', (scene, spec) => new DataShard(scene, spec.x, spec.y));
 //
 // One line each. The walkthroughs are in docs/CHALLENGES.md.
 //
